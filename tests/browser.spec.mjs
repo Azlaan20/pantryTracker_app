@@ -65,3 +65,56 @@ test("accounts, reload, search, reorder, concurrent changes and isolation", asyn
     await q.getByLabel("Decrease " + name).click();
   await expect(q.locator("li")).toHaveCount(0, { timeout: 20000 });
 });
+test("duplicate registration, invalid login and reset link", async ({
+  page,
+  request,
+}) => {
+  test.skip(!!process.env.PANTRY_URL, "Only use the Auth emulator");
+  const email = randomUUID() + "@example.com";
+  const password = randomUUID() + "Aa2!";
+  await page.goto("http://127.0.0.1:3100");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const credentials = async (pass) => {
+    await page.getByPlaceholder("Email").fill(email);
+    await page.getByPlaceholder("Password").fill(pass);
+  };
+  await click("Create an account");
+  await credentials(password);
+  await click("Sign Up");
+  await click("Logout");
+  await click("Create an account");
+  await credentials(password);
+  await click("Sign Up");
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "already registered",
+  );
+  await click("Already have an account?");
+  await credentials(password + "wrong");
+  await click("Login");
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "Forgot password?",
+  );
+  await click("Forgot password?");
+  await expect(page.getByPlaceholder("Email")).toHaveValue(email);
+  await click("Send reset link");
+  await expect(page.getByRole("status")).toContainText("check your inbox");
+  const response = await request.get(
+    "http://127.0.0.1:9099/emulator/v1/projects/demo-pantry/oobCodes",
+  );
+  const codes = (await response.json()).oobCodes;
+  const reset = codes.find(
+    (c) => c.email === email && c.requestType === "PASSWORD_RESET",
+  );
+  expect(!!reset).toBe(true);
+  const next = randomUUID() + "Bb2!";
+  const result = await request.post(
+    "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=demo-key",
+    { data: { oobCode: reset.oobCode, newPassword: next } },
+  );
+  expect(result.ok()).toBe(true);
+  await click("Back to login");
+  await credentials(next);
+  await click("Login");
+  await expect(page.getByText("Inventory Items")).toBeVisible();
+});

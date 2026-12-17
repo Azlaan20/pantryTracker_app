@@ -4,6 +4,7 @@ import { auth, firestore } from "../firebase";
 import { change, move, normalize } from "../inventory.mjs";
 import {
   browserLocalPersistence,
+  sendPasswordResetEmail,
   setPersistence,
   onAuthStateChanged,
   signOut,
@@ -52,28 +53,72 @@ export default function Home() {
   );
 }
 function Login() {
-  const [signup, switchMode] = useState(false),
-    [err, error] = useState(""),
-    [busy, wait] = useState(false);
-  const title = signup ? "Sign Up" : "Login";
-  async function submit(e) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    wait(true);
-    error("");
+  const [mode, setMode] = useState("login"),
+    [busy, setBusy] = useState(false),
+    [err, setError] = useState(""),
+    [notice, setNotice] = useState("");
+  const signup = mode === "signup",
+    reset = mode === "reset";
+  const title = reset ? "Reset password" : signup ? "Sign Up" : "Login";
+  function switchMode(next) {
+    setMode(next);
+    setError("");
+    setNotice("");
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    const email = data.get("email").trim();
+    const sent =
+      "If an account exists, check your inbox and spam folder for a password reset link.";
+    setBusy(true);
+    setError("");
+    setNotice("");
     try {
+      if (reset) {
+        await sendPasswordResetEmail(auth, email);
+        setNotice(sent);
+        return;
+      }
       await setPersistence(auth, browserLocalPersistence);
       await (
         signup ? createUserWithEmailAndPassword : signInWithEmailAndPassword
-      )(auth, data.get("email").trim(), data.get("password"));
+      )(auth, email, data.get("password"));
     } catch (e) {
-      error(
-        e.code === "auth/too-many-requests"
-          ? "Too many attempts. Try later."
-          : "Could not continue. Check your email, password and connection.",
+      if (reset && e.code === "auth/user-not-found") {
+        setNotice(sent);
+        return;
+      }
+      const invalid =
+        "Email or password incorrect. Try again or choose Forgot password?";
+      const messages = {
+        "auth/invalid-credential": invalid,
+        "auth/invalid-login-credentials": invalid,
+        "auth/wrong-password": invalid,
+        "auth/user-not-found": invalid,
+        "auth/email-already-in-use":
+          "This email is already registered. Log in or choose Forgot password?",
+        "auth/weak-password": "Use at least six characters for your password.",
+        "auth/password-does-not-meet-requirements":
+          "Choose a stronger password with uppercase and lowercase letters, numbers and symbols.",
+        "auth/invalid-email": "Enter a valid email address.",
+        "auth/too-many-requests":
+          "Too many attempts. Wait a while before trying again.",
+        "auth/network-request-failed":
+          "Check your internet connection and try again.",
+        "auth/web-storage-unsupported":
+          "Allow site storage in your browser and retry.",
+        "auth/user-disabled": "This account is disabled. Contact support.",
+      };
+      setError(
+        messages[e.code] ||
+          (reset
+            ? "Unable to request a reset. Please try again later."
+            : "Authentication is unavailable. Try again later."),
       );
     } finally {
-      wait(false);
+      setBusy(false);
     }
   }
   return (
@@ -82,35 +127,54 @@ function Login() {
       <form onSubmit={submit}>
         <input
           name="email"
-          aria-label="Email"
           placeholder="Email"
+          aria-label="Email"
           type="email"
           autoComplete="email"
           required
           maxLength={254}
+          readOnly={busy}
         />
-        <input
-          name="password"
-          aria-label="Password"
-          placeholder="Password"
-          type="password"
-          autoComplete={signup ? "new-password" : "current-password"}
-          required
-          minLength={signup ? 6 : 1}
-          maxLength={4096}
-        />
+        {!reset && (
+          <input
+            key={mode}
+            name="password"
+            placeholder="Password"
+            aria-label="Password"
+            type="password"
+            autoComplete={signup ? "new-password" : "current-password"}
+            required
+            minLength={signup ? 6 : 1}
+            maxLength={4096}
+            readOnly={busy}
+          />
+        )}
         {err && <p role="alert">{err}</p>}
-        <button disabled={busy}>{title}</button>
+        {notice && <p role="status">{notice}</p>}
+        <button disabled={busy || !!notice}>
+          {busy ? "Please wait…" : reset ? "Send reset link" : title}
+        </button>
+        {!reset && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => switchMode("reset")}
+          >
+            Forgot password?
+          </button>
+        )}
         <button
           type="button"
           className="secondary"
           disabled={busy}
-          onClick={() => {
-            switchMode(!signup);
-            error("");
-          }}
+          onClick={() => switchMode(mode === "login" ? "signup" : "login")}
         >
-          {signup ? "Already have an account?" : "Create an account"}
+          {reset
+            ? "Back to login"
+            : signup
+              ? "Already have an account?"
+              : "Create an account"}
         </button>
       </form>
     </section>

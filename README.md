@@ -2,11 +2,11 @@
 
 [Open Pantry Tracker](https://pantry-tracker-app-two.vercel.app)
 
-A Next.js app for a private pantry. Register with email and password, add an item and quantity, search, then use + or − to adjust stock. The last decrement removes the item. Drag filtered results or use the up arrow. Ordering stays in this browser per account. The light and dark themes use Roboto and green controls.
+A Next.js app for a private pantry. For an existing account, select Forgot password? and request a reset link using your registered email. Your Pantry Tracker password is separate from your Google password. Register with email and password, add an item and quantity, search, then use + or − to adjust stock. The last decrement removes the item. Drag filtered results or use the up arrow. Ordering stays in this browser per account. The light and dark themes use Roboto and green controls.
 
 ## Setup
 
-Use Node 24.12+ on the 24.x line, npm and Java 25 for Firebase CLI 16.0.0. Run `npm ci`. For local development start `npx -y firebase-tools@16.0.0 emulators:start --only auth,firestore --project demo-pantry`. In another shell set NEXT_PUBLIC_EMULATORS to 1 before `npm run dev`. Visit http://localhost:3000. Without this flag the app uses the live Firebase web configuration in firebase.js. For a fork, replace that public web configuration, enable email/password and provision a Firestore database in your own project. Never add private keys.
+Use Node 24.12+ on the 24.x line, npm and Java 25 for Firebase CLI 16.0.0. Run `npm ci`. For local development start `npx -y firebase-tools@16.0.0 emulators:start --only auth,firestore --project demo-pantry`. In another shell set NEXT_PUBLIC_EMULATORS to 1 before `npm run dev`. Visit http://localhost:3000. Without this flag set NEXT_PUBLIC_FIREBASE_API_KEY in an ignored .env.local file or the Vercel project before building. Use the public browser key matching the Firebase web app in firebase.js. For a fork, replace that public web configuration, enable email/password and provision a Firestore database in your own project. Never add private keys.
 
 ## Architecture
 

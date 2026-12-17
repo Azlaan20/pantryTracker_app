@@ -6,12 +6,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 25
@@ -24,3 +24,5 @@ jobs:
           NEXT_PUBLIC_EMULATORS: '1'
       - run: npx -y firebase-tools@16.0.0 emulators:exec --project demo-pantry --only auth,firestore "npm run integration"
       - run: npm run build
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ci-build-placeholder

@@ -2,7 +2,7 @@ import { initializeApp, getApps } from "firebase/app";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 const firebaseConfig = {
-  apiKey: "AIzaSyAgRcp2tShVPuAaO4t-BQ-jCjFoj1Jdl74",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: "inventory-management-59738.firebaseapp.com",
   projectId: "inventory-management-59738",
   storageBucket: "inventory-management-59738.appspot.com",
