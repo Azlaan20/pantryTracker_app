@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/inventory/{item} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function valid() {
+        let q = request.resource.data.quantity;
+        return request.resource.data.keys().hasOnly(['quantity'])
+          && q is int && q >= 1 && q <= 999999
+          && item.size() <= 80 && item != '.' && item != '..'
+          && !item.matches('__.*__')
+          && !item.matches('.*[\\x00-\\x1f\\x7f].*')
+          && item.matches('[^\\s/](.*[^\\s/])?');
+      }
+      allow read, delete: if owner();
+      allow create, update: if owner() && valid();
+    }
+  }
+}

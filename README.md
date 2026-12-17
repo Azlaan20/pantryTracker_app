@@ -1,90 +1,26 @@
----
+# Pantry Tracker
 
-# PantryTracker App
+[Open Pantry Tracker](https://pantry-tracker-app-two.vercel.app)
 
-PantryTracker is a feature-rich inventory management application built with [Next.js](https://nextjs.org/) and powered by Firebase. This application allows users to efficiently manage their pantry items, with features including real-time updates, search and filter functionality, custom baskets, restock alerts, and more.
+A Next.js app for a private pantry. Register with email and password, add an item and quantity, search, then use + or − to adjust stock. The last decrement removes the item. Drag filtered results or use the up arrow. Ordering stays in this browser per account. The light and dark themes use Roboto and green controls.
 
-## Features
+## Setup
 
-- **Real-time Inventory Management:** Add, remove, and view pantry items with real-time updates.
-- **Search & Filter:** Easily find items in your inventory with built-in search and filtering.
-- **Restock Alerts:** Get notified when items are running low.
-- **Custom Baskets:** Create and manage custom baskets for favorite batches of items.
-- **Visual Storytelling:** Engaging animations and interactive design for a dynamic user experience.
+Use Node 24.12+ on the 24.x line, npm and Java 25 for Firebase CLI 16.0.0. Run `npm ci`. For local development start `npx -y firebase-tools@16.0.0 emulators:start --only auth,firestore --project demo-pantry`. In another shell set NEXT_PUBLIC_EMULATORS to 1 before `npm run dev`. Visit http://localhost:3000. Without this flag the app uses the live Firebase web configuration in firebase.js. For a fork, replace that public web configuration, enable email/password and provision a Firestore database in your own project. Never add private keys.
 
-## Getting Started
+## Architecture
 
-To get started with the project, follow these steps:
+Firebase Auth restores the local session. The auth observer mounts a UID-keyed inventory and unsubscribes its snapshot listener on unmount. Items use users/{uid}/inventory/{trimmed case-sensitive name}. Names have 1–80 characters. Slashes, control characters and reserved IDs are invalid. A transaction reads and updates an integer quantity between 1 and 999999. Firestore rules check the path owner and enforce the schema. All other paths are denied to client SDKs.
 
-1. **Clone the Repository:**
+## Verification and release
 
-   ```bash
-   git clone https://github.com/Azlaan20/pantryTracker_app.git
-   cd pantryTracker_app
-   ```
+Run `npm test`, `npm audit` and `npx playwright install chromium`. With NEXT_PUBLIC_EMULATORS=1 run `npm run build`, then with ports 3100, 8080 and 9099 free run `npx -y firebase-tools@16.0.0 emulators:exec --project demo-pantry --only auth,firestore "npm run integration"`. CI performs these checks on pushes and pull requests. Unset the emulator flag and run `npm run build` for production. Review the preview before merging to main. Vercel project pantry-tracker-app uses Node 24 and Next.js defaults. Deploy rules separately with `npx -y firebase-tools@16.0.0 deploy --only firestore:rules --project inventory-management-59738`. Roll back the app by promoting a tested compatible build. Keep legacy paths denied.
 
-2. **Install Dependencies:**
+## Legacy records
 
-   ```bash
-   npm install
-   # or
-   yarn install
-   # or
-   pnpm install
-   ```
+Only an administrator should run scripts/migrate.cjs. It targets inventory-management-59738. Keep legacy client access closed and pause administrative writes. Install firebase-tools@16.0.0 outside this checkout, sign in with the Firebase CLI and point FIREBASE_TOOLS_LIB to that installation's absolute firebase-tools/lib directory. Run `node scripts/migrate.cjs MODE` for each step.
 
-3. **Configure Firebase:**
-
-   Ensure you have a Firebase project set up and replace the Firebase configuration in `firebase.js` with your own credentials.
-
-4. **Run the Development Server:**
-
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   # or
-   pnpm dev
-   ```
-
-   Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
-
-## Project Structure
-
-- **`app/`**: Contains the main application files, including layout and page components.
-- **`firebase.js`**: Firebase configuration and initialization.
-- **`public/`**: Static assets like images and icons.
-- **`styles/`**: Global styles and theming.
-- **`package.json`**: Project dependencies and scripts.
-
-## Learn More
-
-To learn more about the technologies used in this project, check out the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - Learn about Next.js features and APIs.
-- [Firebase Documentation](https://firebase.google.com/docs) - Get details on Firebase services used in the app.
-- [Material UI Documentation](https://mui.com/getting-started/overview/) - Explore Material UI components and customization options.
-
-## Deployment
-
-The easiest way to deploy your Next.js app is to use [Vercel](https://vercel.com). Follow the instructions below to deploy:
-
-1. **Install Vercel CLI:**
-
-   ```bash
-   npm install -g vercel
-   ```
-
-2. **Deploy to Vercel:**
-
-   ```bash
-   vercel
-   ```
-
-   Follow the prompts to deploy your app.
-
-## Contributing
-
-Contributions to the PantryTracker app are welcome! If you have suggestions or improvements, please create a pull request or open an issue on [GitHub](https://github.com/Azlaan20/pantryTracker_app).
-
----
+1. plan checks source fields and exact UID matches. Investigate missing owners separately. Never infer a new owner from an item name.
+2. backup creates protected pantryBackups copies with source timestamps. Repeat to verify unchanged copies.
+3. apply creates eligible items and pantryMigration markers atomically. Existing targets cause an abort. Missing owners remain quarantined in the source and backup. Repeats skip markers.
+4. verify checks the initial quantities and commit times before opening access. rollback removes only unchanged generated pairs using update-time conditions. Changes block rollback. Source and backups remain intact. This small-dataset tool aborts on pagination or over 500 writes. It cannot reconstruct records overwritten by the old shared IDs.

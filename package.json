@@ -6,28 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "test": "node --test tests/unit.test.mjs tests/migration.test.mjs",
+    "integration": "node --test tests/security.test.mjs && playwright test"
   },
   "dependencies": {
-    "@emotion/react": "^11.13.0",
-    "@emotion/styled": "^11.13.0",
-    "@fontsource/roboto": "^5.0.13",
-    "@mui/icons-material": "^5.16.6",
-    "@mui/material": "^5.16.6",
-    "@mui/system": "^5.16.6",
-    "@react-three/drei": "^9.109.2",
-    "@react-three/fiber": "^8.16.8",
-    "firebase": "^10.12.5",
-    "framer-motion": "^11.3.21",
-    "next": "14.2.5",
-    "react": "^18",
-    "react-beautiful-dnd": "^13.1.1",
-    "react-dom": "^18",
-    "react-query": "^3.39.3"
+    "@fontsource/roboto": "^5.3.1",
+    "firebase": "^13.5.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "engines": {
+    "node": "24.x"
   },
   "devDependencies": {
-    "eslint": "^8",
-    "eslint-config-next": "14.2.5",
-    "vercel": "^35.2.3"
+    "@playwright/test": "^1.66.0",
+    "prettier": "^3.10.3"
   }
 }
